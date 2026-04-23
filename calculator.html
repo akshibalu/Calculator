@@ -1,0 +1,107 @@
+
+<style>
+h2.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.calc-wrap{display:flex;flex-direction:column;align-items:center;padding:2rem 1rem}
+.calc{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.25rem;width:280px}
+.display{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:0.75rem 1rem;margin-bottom:1rem;text-align:right}
+.expr{font-size:12px;color:var(--color-text-secondary);min-height:16px;margin-bottom:4px;word-break:break-all}
+.result{font-size:28px;font-weight:500;color:var(--color-text-primary);word-break:break-all}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+button{padding:14px 0;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary);font-size:16px;font-weight:400;cursor:pointer;transition:background 0.1s}
+button:hover{background:var(--color-background-secondary)}
+button:active{transform:scale(0.96)}
+.btn-op{background:var(--color-background-secondary);color:#185FA5;font-weight:500}
+.btn-op:hover{background:var(--color-background-tertiary)}
+.btn-eq{background:#185FA5;color:#E6F1FB;border-color:#185FA5;font-weight:500}
+.btn-eq:hover{background:#0C447C}
+.btn-clear{color:#A32D2D}
+.span2{grid-column:span 2}
+.history-wrap{width:280px;margin-top:1rem}
+.history-title{font-size:13px;color:var(--color-text-secondary);margin-bottom:6px}
+.history{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:0.5rem 0.75rem;font-size:13px;color:var(--color-text-secondary);min-height:40px;max-height:100px;overflow-y:auto}
+.h-entry{padding:2px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.h-entry:last-child{border-bottom:none}
+</style>
+<h2 class="sr-only">Interactive calculator with history</h2>
+<div class="calc-wrap">
+  <div class="calc">
+    <div class="display">
+      <div class="expr" id="expr"></div>
+      <div class="result" id="result">0</div>
+    </div>
+    <div class="grid">
+      <button class="btn-clear" onclick="clearAll()">AC</button>
+      <button class="btn-op" onclick="toggleSign()">+/-</button>
+      <button class="btn-op" onclick="percent()">%</button>
+      <button class="btn-op" onclick="op('/')">÷</button>
+
+      <button onclick="num('7')">7</button>
+      <button onclick="num('8')">8</button>
+      <button onclick="num('9')">9</button>
+      <button class="btn-op" onclick="op('*')">×</button>
+
+      <button onclick="num('4')">4</button>
+      <button onclick="num('5')">5</button>
+      <button onclick="num('6')">6</button>
+      <button class="btn-op" onclick="op('-')">−</button>
+
+      <button onclick="num('1')">1</button>
+      <button onclick="num('2')">2</button>
+      <button onclick="num('3')">3</button>
+      <button class="btn-op" onclick="op('+')">+</button>
+
+      <button class="span2" onclick="num('0')">0</button>
+      <button onclick="dot()">.</button>
+      <button class="btn-eq" onclick="calculate()">=</button>
+    </div>
+  </div>
+  <div class="history-wrap">
+    <div class="history-title">History</div>
+    <div class="history" id="history"><span style="color:var(--color-text-tertiary);font-size:12px">No calculations yet</span></div>
+  </div>
+</div>
+<script>
+let cur='0', prev='', operator='', newNum=true, history=[];
+
+function updateDisplay(){
+  document.getElementById('result').textContent=cur;
+  document.getElementById('expr').textContent=prev&&operator?prev+' '+opSymbol(operator):'';
+}
+function opSymbol(o){return{'+':'+','-':'−','*':'×','/':'÷'}[o]||o}
+
+function num(n){
+  if(newNum){cur=n;newNum=false;}
+  else cur=cur==='0'?n:cur+n;
+  updateDisplay();
+}
+function dot(){
+  if(newNum){cur='0.';newNum=false;}
+  else if(!cur.includes('.'))cur+='.';
+  updateDisplay();
+}
+function op(o){
+  if(operator&&!newNum)calculate(true);
+  prev=cur;operator=o;newNum=true;
+  updateDisplay();
+}
+function calculate(chain=false){
+  if(!operator||!prev)return;
+  let a=parseFloat(prev),b=parseFloat(cur),res;
+  if(operator==='+'||operator==='-'||operator==='*')res=eval(a+operator+b);
+  else if(operator==='/'){res=b===0?'Error':a/b;}
+  let expr=prev+' '+opSymbol(operator)+' '+cur+' = ';
+  cur=res==='Error'?'Error':parseFloat(res.toFixed(10)).toString();
+  if(!chain)addHistory(expr+cur);
+  operator='';prev='';newNum=true;
+  updateDisplay();
+}
+function clearAll(){cur='0';prev='';operator='';newNum=true;updateDisplay();}
+function toggleSign(){if(cur!=='0'&&cur!=='Error')cur=(parseFloat(cur)*-1).toString();updateDisplay();}
+function percent(){if(cur!=='Error')cur=(parseFloat(cur)/100).toString();updateDisplay();}
+function addHistory(entry){
+  history.unshift(entry);
+  if(history.length>10)history.pop();
+  const h=document.getElementById('history');
+  h.innerHTML=history.map(e=>`<div class="h-entry">${e}</div>`).join('');
+}
+</script>
